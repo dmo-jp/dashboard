@@ -501,6 +501,12 @@
       row.append(gb, wrap); return row;
     }));
   });
+  // GA4の最終日（日別×地域の最後の日）を、サイドバーと日付入力の上限に出す
+  dash.onData(() => {
+    const d = ok('ga_area_daily') ? rows('ga_area_daily').reduce((m, r) => (String(r.date) > m ? String(r.date) : m), '') : '';
+    const lab = document.getElementById('ga-last'); if (lab) lab.textContent = d ? `GA4：${+d.slice(5, 7)}月${+d.slice(8, 10)}日まで（毎日更新）` : `GA4：${+window.GA_END.slice(0, 4)}年${+window.GA_END.slice(5, 7)}月まで`;
+    if (d) ['ad0-input', 'ad1-input'].forEach((id) => { const i = document.getElementById(id); if (i) i.max = d; });
+  });
   // ② 期間（このカード専用）：開始日・終了日と、すぐ選べるボタン
   const adSet = (a, b) => dash.setParams({ ad0: a, ad1: b });
   ['ad0-input', 'ad1-input'].forEach((id) => { const i = document.getElementById(id); if (i) i.addEventListener('change', () => { const a = document.getElementById('ad0-input').value, b = document.getElementById('ad1-input').value; if (a && b) adSet(a, b); }); });

@@ -1,9 +1,14 @@
 // 計算値 v3（期間はページ上部の「表示期間」で全ページ共通）
 const ymAdd = (ym, n) => { const y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n; const yy = y + Math.floor(m / 12), mm = ((m % 12) + 12) % 12 + 1; return `${yy}-${String(mm).padStart(2, '0')}`; };
 window.ymAdd = ymAdd;
-// GA4（Web）のデータがそろっている最後の月
-const GA_END = '2026-11';
+// GA4（Web）のデータがそろっている最後の月（途中の月＝partial は除く）。ga_monthly から自動で決める
+let GA_END = '2026-11';
 window.GA_END = GA_END;
+dash.onData(() => {
+  const d = dash.data('ga_monthly'); if (d.status !== 'ok') return;
+  const full = d.data.filter((r) => !r.partial).map((r) => r.ym).sort(), e = full[full.length - 1];
+  if (e && e !== GA_END) { GA_END = e; window.GA_END = e; dash.setParams({}); }
+});
 const ymJ = (ym) => `${+ym.slice(0, 4)}年${+ym.slice(5, 7)}月`;
 const fyStart = (ym) => { const y = +ym.slice(0, 4), m = +ym.slice(5, 7); return `${m >= 4 ? y : y - 1}-04`; };
 // 表示期間：ym＝終わりの月、pm＝m 単月／cy 1月からの累計／fy 年度累計／rg 期間指定（ym0〜ym）、cb＝py 前年／2019 2019年
@@ -271,11 +276,11 @@ dash.calc('web_area_tr', {
   inputs: ['ga_area'],
   fn: (area) => {
     const p = PER(), win = windowOf(p), { ms, pm } = gaMonths(), S = new Set(ms), P = new Set(pm);
-    const name = (r) => (r.kind === '国内' ? r.region : r.kind === '中国' ? '中国の地域（ボット疑い）' : '不明');
+    const name = (r) => (r.kind === '国内' ? r.region : r.kind === '中国' ? '中国の地域（ボット疑い）' : r.kind === '海外' ? '海外（中国以外）' : '不明');
     const m = new Map();
     area.filter((r) => !(BOT() && r.kind === '中国')).forEach((r) => { const n = name(r); if (!m.has(n)) m.set(n, new Map()); const g = m.get(n); g.set(r.ym, (g.get(r.ym) || 0) + +r.sessions); });
     const out = [...m.entries()].map(([n, g]) => {
-      const row = { region: n, kind: n === '不明' ? '不明' : /^中国の地域/.test(n) ? '中国' : '国内' };
+      const row = { region: n, kind: n === '不明' ? '不明' : /^中国の地域/.test(n) ? '中国' : /^海外/.test(n) ? '海外' : '国内' };
       win.forEach((ym, i) => { row['m' + i] = ym <= GA_END ? g.get(ym) ?? null : null; });
       row.total = [...S].reduce((t, ym) => t + (g.get(ym) || 0), 0); row.prev = [...P].reduce((t, ym) => t + (g.get(ym) || 0), 0);
       row.yoy = row.prev ? row.total / row.prev - 1 : null;
