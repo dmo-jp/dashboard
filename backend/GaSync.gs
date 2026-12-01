@@ -49,11 +49,11 @@ function runSync_(fromYm, endDate, dailyFrom) {
   const base = (ym) => ({ ym, year: +ym.slice(0, 4), month: +ym.slice(5, 7), fy: +ym.slice(5, 7) >= 4 ? +ym.slice(0, 4) : +ym.slice(0, 4) - 1 });
 
   // 1) サイト全体（月別）
-  const tot = report_(P, start, endDate, ['yearMonth'], ['screenPageViews', 'sessions', 'totalUsers', 'newUsers', 'engagedSessions', 'userEngagementDuration', 'activeUsers']);
+  const tot = report_(P, start, endDate, ['yearMonth'], ['screenPageViews', 'sessions', 'totalUsers', 'newUsers', 'engagedSessions', 'averageSessionDuration']);
   const monthly = tot.map((r) => {
     const ym = ymOf_(r.yearMonth), s = +r.sessions;
     return Object.assign(base(ym), { partial: partial && ym === lastYm, pv: +r.screenPageViews, sessions: s, users: +r.totalUsers, new_users: +r.newUsers,
-      engagement: s ? Math.round((+r.engagedSessions / s) * 10000) / 10000 : null, avg_sec: +r.activeUsers ? Math.round(+r.userEngagementDuration / +r.activeUsers) : null });
+      engagement: s ? Math.round((+r.engagedSessions / s) * 10000) / 10000 : null, avg_sec: Math.round(+r.averageSessionDuration) // データポータルの「平均セッション継続時間」と同じ });
   });
   replaceRows_('ga_monthly', monthly, (r) => M.has(r.ym));
   const ser = [];
