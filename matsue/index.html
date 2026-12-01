@@ -15,7 +15,7 @@
     // 公開可と外部公開不可に分けたシートを1つに戻す
     merge: { series: ['series', 'series_r'] },
     // 外部公開不可のシート：閲覧用パスコードでは届かないので、空のデータとして扱う
-    optional: ['series_r', 'kp_daily', 'ga_area_daily'],
+    optional: ['series_r', 'kp_daily', 'ga_area_daily', 'ga_mtd'],
   };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
@@ -320,7 +320,12 @@
   <section id="websum" data-sec hidden>
     <div class="mx-ph"><h1 class="mx-h1">Web解析 サマリ</h1><span class="mx-ph-sub">松江観光協会「水の都」GA4（データポータル）</span></div>
     <div class="mx-controls"><span class="mx-ctl">ボット</span><div class="mx-seg" data-seg="bot"><button type="button" data-v="off" aria-pressed="true">含める（GA4のまま）</button><button type="button" data-v="on" aria-pressed="false">差し引く</button></div><span class="mx-sub" style="margin:0">差し引く＝中国の地域からのセッションをボットとみなし、セッション・ユーザー・PV・ダイレクト流入から同数を引いた推定値（Web解析の全ページとサマリのカードに反映）。</span></div>
-    <div class="mx-cards3" data-draw="web_cards"></div>
+    <div class="mx-card" id="ws-mtd" hidden>
+      <h2 class="mx-h2">今月の途中経過（<span data-draw="mtd_p">—</span>） <span class="mx-pill">毎日更新・前日まで</span></h2>
+      <p class="mx-sub">当日分は途中で少なく見えるため入れていません。比較は前年の同じ日付の期間。月が終わると、下の月次（表示期間）に入ります。</p>
+      <div class="mx-cards3" data-draw="mtd_cards" style="margin-bottom:0"></div>
+    </div>
+    <div class="mx-cards3" data-draw="web_cards" style="margin-top:16px"></div>
     <div class="mx-grid mx-g2">
       <div class="mx-card" id="ws-target">
         <h2 class="mx-h2">年度PV目標の進捗 <span class="mx-pill">KPI</span></h2>

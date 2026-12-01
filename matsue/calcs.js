@@ -617,3 +617,17 @@ dash.calc('ev_tot', {
   inputs: ['event_sum', 'ad_outcome'],
   fn: (s0, out) => s0.filter((r) => r.event === evOf(out)).map((r) => ({ ...r, diff: r.y2025 != null && r.y2026 != null ? r.y2026 - r.y2025 : null, yoy: r.y2025 && r.y2026 != null ? r.y2026 / r.y2025 - 1 : null, adj_yoy: r.y2025 && r.adj2026 != null ? r.adj2026 / r.y2025 - 1 : null })).sort((a, b) => (a.kind > b.kind ? 1 : a.kind < b.kind ? -1 : a.order - b.order)),
 });
+
+// ===== Web：今月の途中経過（前日まで）と前年同期 =====
+dash.calc('web_mtd', {
+  title: 'Web 今月の途中経過（前日まで）',
+  inputs: ['ga_mtd'],
+  fn: (m) => {
+    const a = m.find((r) => r.period === 'cur'), b = m.find((r) => r.period === 'prev');
+    if (!a) return [];
+    const out = { start: a.start, end: a.end, pstart: b ? b.start : null, pend: b ? b.end : null };
+    ['pv', 'sessions', 'users', 'new_users', 'engagement', 'avg_sec'].forEach((k) => { out[k] = a[k] ?? null; out[k + '_prev'] = b ? b[k] ?? null : null; out[k + '_yoy'] = out[k] != null && out[k + '_prev'] ? out[k] / out[k + '_prev'] - 1 : null; });
+    out.engagement_diff = out.engagement != null && out.engagement_prev != null ? out.engagement - out.engagement_prev : null;
+    return [out];
+  },
+});

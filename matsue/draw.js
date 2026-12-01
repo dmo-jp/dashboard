@@ -276,7 +276,7 @@
   txt('inb_v', ['dmp_detail'], (e) => { const r = det('inb', 'visits')[0]; e.textContent = r ? MX.num(r.value) + '回' : '—'; });
 
   // ---- Web サマリ ----
-  const W1 = [['sessions', 'セッション', ''], ['pv', 'PV', 'PV'], ['users', 'ユーザー', '人'], ['new_users', '新規ユーザー', '人'], ['engagement', 'エンゲージメント率', ''], ['avg_sec', '平均エンゲージメント時間', '秒']];
+  const W1 = [['sessions', 'セッション', ''], ['pv', 'PV', 'PV'], ['users', 'ユーザー', '人'], ['new_users', '新規ユーザー', '人'], ['engagement', 'エンゲージメント率', ''], ['avg_sec', '平均セッション継続時間', '秒']];
   dash.draw('web_cards', (box) => {
     if (MX.wait(box, ['web_per'])) return;
     const r = r0('web_per');
@@ -290,6 +290,23 @@
       return t;
     }));
   });
+  // 今月の途中経過（前日まで）：データが無いときはカードごと隠す
+  dash.onData(() => { const c = document.getElementById('ws-mtd'); if (c) c.hidden = !(ok('web_mtd') && rows('web_mtd').length); });
+  dash.draw('mtd_cards', (box) => {
+    if (MX.wait(box, ['web_mtd'])) return;
+    const r = r0('web_mtd'); if (!r.start) { box.replaceChildren(); return; }
+    const d = (s) => (s ? `${+String(s).slice(5, 7)}/${+String(s).slice(8, 10)}` : '—');
+    box.replaceChildren(...W1.map(([k, lab, u]) => {
+      const t = el('div', 'mx-tile'), isR = k === 'engagement', f = (v) => (isR ? pctS(v) : MX.num(v));
+      t.append(el('div', 'mx-tl', lab), el('div', 'mx-tp', `${d(r.start)}〜${d(r.end)}`));
+      const b = el('div', 'mx-big'); b.append(el('span', '', f(r[k])), el('small', '', u)); t.append(b);
+      const pv = el('div', 'mx-prev', `前年同期（${d(r.pstart)}〜${d(r.pend)}）：`); pv.append(el('b', '', f(r[k + '_prev']))); t.append(pv);
+      const v = isR ? r.engagement_diff : r[k + '_yoy'];
+      const c = el('div', 'mx-chg', isR ? '差 ' : '増減 '); c.append(tone2(el('b', '', isR ? MX.pt(v) : MX.pct(v)), v)); t.append(c);
+      return t;
+    }));
+  });
+  txt('mtd_p', ['web_mtd'], (e) => { const r = r0('web_mtd'); e.textContent = r.start ? `${+String(r.start).slice(5, 7)}月1日〜${+String(r.end).slice(5, 7)}月${+String(r.end).slice(8, 10)}日` : '—'; });
   txt('wt_p', ['pv_goal'], (e) => { e.textContent = r0('pv_goal').period ?? '—'; });
   txt('wt_v', ['pv_goal'], (e) => { e.textContent = MX.num(r0('pv_goal').pv); });
   txt('wt_t', ['pv_goal'], (e) => { e.textContent = r0('pv_goal').target ?? '—'; });
@@ -325,7 +342,7 @@
     tr.replaceChildren(el('th', '', first), ...r.map((x) => { const th = el('th', 'r', x.x); if (x.sel) th.style.color = '#e0512b'; return th; }), ...(last ? last.map((l) => el('th', 'r', l)) : []));
   };
   // ---- Web 詳細：見たい項目を選んでグラフ ----
-  const WM = [['sessions', 'セッション', MX.num], ['pv', 'PV', MX.num], ['users', 'ユーザー', MX.num], ['new_users', '新規ユーザー', MX.num], ['engagement', 'エンゲージメント率', (v) => pctS(v)], ['avg_sec', '平均エンゲージメント時間（秒）', MX.num]];
+  const WM = [['sessions', 'セッション', MX.num], ['pv', 'PV', MX.num], ['users', 'ユーザー', MX.num], ['new_users', '新規ユーザー', MX.num], ['engagement', 'エンゲージメント率', (v) => pctS(v)], ['avg_sec', '平均セッション継続時間（秒）', MX.num]];
   const chipToggle = (box, all, cur, key, min = 1) => {
     box.replaceChildren(...all.map(([v, lab]) => {
       const b = el('button', 'mx-pb', lab); b.type = 'button'; b.setAttribute('aria-pressed', String(cur.includes(v)));
@@ -369,7 +386,7 @@
     MX.stack(e, months.map((m, i) => ({ key: i, label: m.x, tip: ymLabel(m.ym) })), layers, { height: 300, tipFmt: MX.num, label: '居住地別セッション（積み上げ）' });
   });
   dash.draw('wd_kpi_h', (tr) => winHead(tr, 'web_tr', '指標', ['集計期間']));
-  const WK = [['sessions', 'セッション', MX.num, 'sum'], ['pv', 'PV', MX.num, 'sum'], ['users', 'ユーザー', MX.num, 'sum'], ['new_users', '新規ユーザー', MX.num, 'sum'], ['engagement', 'エンゲージメント率', (v) => pctS(v), 'rate'], ['avg_sec', '平均エンゲージメント時間（秒）', MX.num, 'avg']];
+  const WK = [['sessions', 'セッション', MX.num, 'sum'], ['pv', 'PV', MX.num, 'sum'], ['users', 'ユーザー', MX.num, 'sum'], ['new_users', '新規ユーザー', MX.num, 'sum'], ['engagement', 'エンゲージメント率', (v) => pctS(v), 'rate'], ['avg_sec', '平均セッション継続時間（秒）', MX.num, 'avg']];
   dash.draw('wd_kpi', (tb) => {
     if (!ok('web_tr', 'web_per')) { tb.replaceChildren(); return; }
     const r = rows('web_tr'), P = r0('web_per');
