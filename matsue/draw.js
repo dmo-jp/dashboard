@@ -267,6 +267,41 @@
     }));
   });
 
+  // ---- 先行き：DMP 需要予測（島根県全体） ----
+  const ymS = (m) => `${m.slice(2, 4)}/${+m.slice(5, 7)}`;
+  txt('fc_t', ['fc_tot'], (e) => { const r = r0('fc_tot'); e.textContent = r.forecast == null ? '—' : MX.num(r.forecast); });
+  txt('fc_l', ['fc_tot'], (e) => { const r = r0('fc_tot'); e.textContent = r.last_year == null ? '—' : MX.num(r.last_year); });
+  txt('fc_y', ['fc_tot'], (e) => { const r = r0('fc_tot'); e.textContent = r.yoy == null ? '—' : MX.pct(r.yoy) + `（${sgn(r.diff)}人泊）`; tone2(e, r.yoy); });
+  txt('fc_p', ['fc_tot'], (e) => { const r = r0('fc_tot'); e.textContent = r.from ? `${ymLabel(r.from)}〜${ymLabel(r.to)}` : '—'; });
+  dash.draw('fc_chart', (e) => {
+    if (MX.wait(e, ['fc_m'])) return;
+    const r = rows('fc_m'); if (!r.length) { MX.msg(e, '需要予測のデータはまだありません。'); return; }
+    MX.combo(e, r.map((x) => ({ key: x.ym, label: ymS(x.ym), tip: ymLabel(x.ym) + (x.kankou != null ? `（観光予報の予測値 ${MX.num(x.kankou)}人泊）` : ''), cur: x.forecast, prev: x.last_year, sel: true })), { height: 260, tipFmt: (v) => MX.num(v) + '人泊', label: '需要予測（月別）', curName: '今回予測値', prevName: '前年実績', ratioName: '前年比', color: BLUE, light: '#b9cdee' });
+  });
+  dash.draw('fc_w_chart', (e) => {
+    if (MX.wait(e, ['fc_w'])) return;
+    const r = rows('fc_w'); if (!r.length) { e.replaceChildren(); return; }
+    MX.line(e, { x: 'time', height: 240, series: [
+      { name: '前年実績', color: '#8792a2', dashed: true, width: 1.5, values: r.map((x) => ({ x: MX.parse(x.week), y: x.last_year })) },
+      { name: '観光予報の予測値', color: '#e0a526', width: 1.5, values: r.map((x) => ({ x: MX.parse(x.week), y: x.kankou })) },
+      { name: '今回予測値', color: BLUE, width: 2.5, values: r.map((x) => ({ x: MX.parse(x.week), y: x.forecast })) },
+    ], xFmt: MX.md, tipHead: (d) => MX.md(d) + 'からの7日間', tipFmt: (v) => MX.num(v) + '人泊', label: '需要予測（週別）' });
+  });
+  const FCC = ['#142f5c', '#1d5bbf', '#4f7fc4', '#9fb3d1', '#e0512b', '#f2b9a8', '#1b873b', '#6bb27f', '#e0a526', '#a3609c'];
+  dash.draw('fc_attr_sm', (box) => {
+    if (MX.wait(box, ['fc_attr'])) return;
+    const a = rows('fc_attr'); if (!a.length) { MX.msg(box, '予約属性のデータはまだありません。'); return; }
+    const cols = Object.keys(a[0]).filter((k) => /^m\d{4}_\d{2}$/.test(k)).sort();
+    const dims = [...new Set(a.map((r) => r.dim))];
+    box.replaceChildren(...dims.map((dim) => {
+      const rr = a.filter((r) => r.dim === dim), w = el('div'); const ch = el('div', 'mx-chart'); ch.style.minHeight = '230px';
+      const top = rr.map((r) => [r.name, cols.reduce((t, c) => t + (+r[c] || 0), 0)]).sort((x, y) => y[1] - x[1])[0];
+      w.append(el('div', 'mx-sm-t', dim), el('div', 'mx-tp', top ? `期間を通じて多いのは「${top[0]}」` : ''), ch);
+      requestAnimationFrame(() => MX.stack(ch, cols.map((c) => ({ key: c, label: c.slice(3, 5) + '/' + +c.slice(6), tip: `20${c.slice(3, 5)}年${+c.slice(6)}月` })), rr.map((r, i) => ({ name: r.name, color: FCC[i % FCC.length], get: (k) => (+r[k] || 0) * 100 })), { height: 200, fmt: (v) => Math.round(v) + '%', tipFmt: (v) => v.toFixed(1) + '%', label: dim }));
+      return w;
+    }));
+  });
+
   // ---- 入込 ----
   dash.draw('fac_chart', (e) => {
     if (MX.wait(e, ['pc'])) return;

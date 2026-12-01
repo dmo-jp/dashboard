@@ -631,3 +631,28 @@ dash.calc('web_mtd', {
     return [out];
   },
 });
+
+// ===== 先行き：DMP 需要予測（島根県全体） =====
+const ymN = (v) => String(v || '').slice(0, 7), dN = (v) => String(v || '').slice(0, 10);
+dash.calc('fc_m', {
+  title: '需要予測 島根県全体（月別）',
+  description: 'DMP需要予測の今回予測値・前年実績・観光予報予測値（人泊）。yoy＝今回予測÷前年実績−1。',
+  inputs: ['pref_fc_m'],
+  fn: (m) => m.map((r) => ({ ym: ymN(r.ym), forecast: +r.forecast, last_year: +r.last_year, kankou: r.kankou_forecast == null ? null : +r.kankou_forecast, yoy: +r.last_year ? r.forecast / r.last_year - 1 : null })).sort((a, b) => a.ym.localeCompare(b.ym)),
+});
+dash.calc('fc_tot', {
+  title: '需要予測 12か月合計',
+  inputs: ['fc_m'],
+  fn: (m) => { if (!m.length) return []; const f = m.reduce((t, r) => t + r.forecast, 0), l = m.reduce((t, r) => t + r.last_year, 0); return [{ from: m[0].ym, to: m[m.length - 1].ym, forecast: f, last_year: l, diff: f - l, yoy: l ? f / l - 1 : null }]; },
+});
+dash.calc('fc_w', {
+  title: '需要予測 島根県全体（週別）',
+  inputs: ['pref_fc_w'],
+  fn: (w) => w.map((r) => ({ week: dN(r.week), days: +r.days, forecast: +r.forecast, last_year: +r.last_year, kankou: r.kankou_forecast == null ? null : +r.kankou_forecast })).filter((r) => r.days === 7).sort((a, b) => a.week.localeCompare(b.week)),
+});
+dash.calc('fc_attr', {
+  title: '需要予測 予約属性（予測月別の構成比）',
+  description: '予測時点の将来予約の構成比（「不明」を除く）。列 m2026_12 などが予測月。',
+  inputs: ['pref_fc_attr'],
+  fn: (a) => a.map((r) => ({ ...r, dim_order: +r.dim_order, order: +r.order })).sort((x, y) => x.dim_order - y.dim_order || x.order - y.order),
+});

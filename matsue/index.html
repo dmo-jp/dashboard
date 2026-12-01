@@ -15,7 +15,7 @@
     // 公開可と外部公開不可に分けたシートを1つに戻す
     merge: { series: ['series', 'series_r'] },
     // 外部公開不可のシート：閲覧用パスコードでは届かないので、空のデータとして扱う
-    optional: ['series_r', 'kp_daily', 'ga_area_daily', 'ga_mtd'],
+    optional: ['series_r', 'kp_daily', 'ga_area_daily', 'ga_mtd', 'pref_fc_m', 'pref_fc_w', 'pref_fc_attr'],
   };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
@@ -218,15 +218,24 @@
       <div class="mx-tw"><table class="mx-table"><thead><tr><th>月</th><th class="r">予測値</th><th class="r">前年</th><th class="r">前年比</th><th class="r">予約状況</th><th class="r">予約の積み上がり（予約÷予測）</th></tr></thead><tbody data-draw="kp_rows"></tbody></table></div>
       <p class="mx-src">観光予報プラットフォーム「観光予報」画面の値（宿泊データ最終更新 2026-11-26、松江市）。旅行会社・OTAの販売データからの推計で、宿泊者の実数ではありません。16,181人で頭打ちの日があり、画面上の上限の可能性があります。画面の値を取り込んでいるため、利用条件（商用利用）を観光予報PFに確認するまでDMO内の閲覧に限っています。</p>
     </div>
-    <div class="mx-card" id="st-pf">
-      <h2 class="mx-h2">先行きの属性 <span class="mx-pill warn">観光予報PF 有料プランで接続</span></h2>
-      <p class="mx-sub">有料プラン（月1万円〜、自治体・DMO価格あり）では、データ表示・属性ごとの詳細・過去データとの比較が使えます。接続すると、ここに次を入れます。</p>
-      <ul class="mx-list">
-        <li>日別の宿泊予測と実績の数値（いまはグラフの読み取り）</li>
-        <li>先行きの属性：参加形態（家族・夫婦・グループ・一人）、年代、食事条件、価格帯</li>
-        <li>居住地（来訪者ランキング）・予約タイミング・1人あたり購入単価</li>
-        <li>広告の配信エリアからの宿泊者（広告効果の④につなげる）</li>
-      </ul>
+    <div class="mx-card" id="st-fc">
+      <h2 class="mx-h2">需要予測（12か月） <span class="mx-per-l">島根県全体・DMP 需要予測ダッシュボード（独自AIエンジン）</span> <span class="mx-pill">DMP</span></h2>
+      <p class="mx-sub">これから12か月の延べ宿泊者数の見通し（<span data-draw="fc_p">—</span>）。DMPの需要予測は市区町村を選べず、いまは島根県全体の値です（松江市単独の予測は無し）。</p>
+      <div class="mx-grid mx-g4" style="margin-bottom:12px">
+        <div class="mx-tile"><div class="mx-tl">総宿泊者数予測（12か月合計）</div><div class="mx-big"><span data-draw="fc_t">—</span><small>人泊</small></div><div class="mx-prev">前年実績：<b data-draw="fc_l">—</b>人泊</div><div class="mx-chg">前年比 <b data-draw="fc_y">—</b></div></div>
+      </div>
+      <h3 class="mx-h3">月別（青＝今回予測値、灰＝前年実績、上の％＝前年比）</h3>
+      <div class="mx-chart" data-draw="fc_chart" style="min-height:260px"></div>
+      <h3 class="mx-h3">週別（日別予測の7日合計）</h3>
+      <div class="mx-legend"><span><i class="mx-sw" style="background:#1d5bbf"></i>今回予測値</span><span><i class="mx-sw" style="background:#e0a526"></i>観光予報の予測値</span><span><i class="mx-sw dash"></i>前年実績</span></div>
+      <div class="mx-chart" data-draw="fc_w_chart" style="min-height:240px"></div>
+      <p class="mx-src">出典：日本観光振興デジタルプラットフォーム「需要予測」（2026-12-01時点の予測）。今回予測値＝DMPの予測エンジン、観光予報の予測値＝観光予報プラットフォームの予測、前年実績＝前年同月の実績。予測は毎月更新されるため、月初に取り込み直します。</p>
+    </div>
+    <div class="mx-card" id="st-fc-attr">
+      <h2 class="mx-h2">先行きの予約属性 <span class="mx-per-l">島根県全体・予測時点の将来予約の構成比（「不明」を除く）</span> <span class="mx-pill">DMP</span></h2>
+      <p class="mx-sub">いま入っている将来の予約が、どんな人・いくらの宿・いつ予約したものか。月が先になるほど予約の件数が少なく、比率がぶれやすい点に注意してください。</p>
+      <div class="mx-sm3" data-draw="fc_attr_sm"></div>
+      <p class="mx-src">出典：DMP「需要予測」予測時点の予約属性分析（旅行会社・OTAの予約データ）。居住地・居住国は上位10。価格帯は1人1泊あたり。</p>
     </div>
   </section>
 
