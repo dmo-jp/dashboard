@@ -357,11 +357,11 @@
   dash.draw('pv_chart', (e) => {
     if (MX.wait(e, ['web_tr'])) return;
     const b = window.BASEINFO(), nm = names(); if (b.kind === 'tg' || b.kind === 'bg') { nm.prevName = '前年（Webは目標・予算なし）'; nm.ratioName = '前年比'; }
-    MX.combo(e, rows('web_tr').map((r) => ({ key: r.ym, label: r.x, tip: ymLabel(r.ym), cur: r.sessions, prev: r.sessions_prev, sel: r.sel })), { tipFmt: (v) => MX.num(v) + 'セッション', label: '月別セッション', ...nm });
+    MX.combo(e, rows('web_tr').map((r) => ({ key: r.ym, label: r.x, tip: ymLabel(r.ym) + (r.partial ? `（${r.note}）` : ''), cur: r.sessions, prev: r.sessions_prev, sel: r.sel })), { tipFmt: (v) => MX.num(v) + 'セッション', label: '月別セッション', ...nm });
   });
-  txt('wc_m', ['web_per'], (e) => { e.textContent = r0('web_per').period ?? '—'; });
-  txt('wa_p', ['web_per'], (e) => { e.textContent = r0('web_per').period ?? '—'; });
-  txt('wda_p', ['web_per'], (e) => { e.textContent = r0('web_per').period ?? '—'; });
+  txt('wc_m', ['ga_done'], (e) => { e.textContent = r0('ga_done').period ?? '—'; });
+  txt('wa_p', ['ga_done'], (e) => { e.textContent = r0('ga_done').period ?? '—'; });
+  txt('wda_p', ['ga_done'], (e) => { e.textContent = r0('ga_done').period ?? '—'; });
   dash.draw('ch_chart', (e) => {
     if (MX.wait(e, ['web_ch'])) return;
     MX.hbar(e, rows('web_ch').map((r) => ({ label: r.channel, value: r.sessions, color: /広告/.test(r.channel) ? CUR : r.channel === 'ダイレクト' ? '#d9a3a0' : BLUE, note: '増減率 ' + MX.pct(r.yoy) + '・構成比 ' + pctS(r.share) })), { fmt: MX.num, label: 'チャネル別セッション' });
@@ -394,7 +394,7 @@
     const r = rows('web_tr'), sel = wmSel(), nm = names(); if (window.BASEINFO().kind === 'tg' || window.BASEINFO().kind === 'bg') { nm.prevName = '前年'; nm.ratioName = '前年比'; }
     box.replaceChildren(...WM.filter(([k]) => sel.includes(k)).map(([k, lab, f]) => {
       const w = el('div'); const ch = el('div', 'mx-chart'); ch.style.minHeight = '230px'; w.append(el('div', 'mx-sm-t', lab), ch);
-      requestAnimationFrame(() => MX.combo(ch, r.map((x) => ({ key: x.ym, label: x.x, tip: ymLabel(x.ym), cur: x[k], prev: x[k + '_prev'], sel: x.sel })), { tipFmt: f, fmt: k === 'engagement' ? (v) => Math.round(v * 100) + '%' : MX.short, label: lab, ...nm }));
+      requestAnimationFrame(() => MX.combo(ch, r.map((x) => ({ key: x.ym, label: x.x, tip: ymLabel(x.ym) + (x.partial ? `（${x.note}）` : ''), cur: x[k], prev: x[k + '_prev'], sel: x.sel })), { tipFmt: f, fmt: k === 'engagement' ? (v) => Math.round(v * 100) + '%' : MX.short, label: lab, ...nm }));
       return w;
     }));
   });

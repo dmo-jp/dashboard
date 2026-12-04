@@ -9,6 +9,16 @@ dash.onData(() => {
   const full = d.data.filter((r) => !r.partial).map((r) => r.ym).sort(), e = full[full.length - 1];
   if (e && e !== GA_END) { GA_END = e; window.GA_END = e; dash.setParams({}); }
 });
+// 今月の途中（ga_mtd：毎日、前日まで）。月次の表示に「途中の月」として足す
+let GA_PART = null;
+const mtdOf = (m) => { const a = (m || []).find((r) => r.period === 'cur'), b = (m || []).find((r) => r.period === 'prev'); if (!a || !a.start) return null; return { ym: String(a.start).slice(0, 7), start: String(a.start).slice(0, 10), end: String(a.end).slice(0, 10), cur: a, prev: b || null }; };
+dash.onData(() => {
+  const d = dash.data('ga_mtd'); if (d.status !== 'ok') return;
+  const t = mtdOf(d.data), v = t && t.ym > GA_END ? t.ym : null;
+  if (v !== GA_PART) { GA_PART = v; window.GA_PART = v; dash.setParams({}); }
+});
+const partNote = (t) => (t ? `${+t.start.slice(8, 10)}〜${+t.end.slice(8, 10)}日` : '');
+window.partNote = partNote;
 const ymJ = (ym) => `${+ym.slice(0, 4)}年${+ym.slice(5, 7)}月`;
 const fyStart = (ym) => { const y = +ym.slice(0, 4), m = +ym.slice(5, 7); return `${m >= 4 ? y : y - 1}-04`; };
 // 表示期間：ym＝終わりの月、pm＝m 単月／cy 1月からの累計／fy 年度累計／rg 期間指定（ym0〜ym）、cb＝py 前年／2019 2019年
@@ -184,32 +194,40 @@ dash.calc('kpi_tbl', {
 
 // ===== Web（GA4）：表示期間で集計 =====
 const gaMonths = () => { const p = PER(), end = p.ym > GA_END ? GA_END : p.ym, ms = monthsTo(end, p), sh = shiftOf(ms, p); return { ms, pm: ms.map((m) => ymAdd(m, sh)) }; };
+// Web の集客KPI（カード・月別グラフ・PV目標）は、今月の途中（前日まで）も含める。途中の月の比較は前年の同じ日付
+const gaMonthsW = () => { const p = PER(), lim = GA_PART || GA_END, end = p.ym > lim ? lim : p.ym, ms = monthsTo(end, p), sh = shiftOf(ms, p); return { ms, pm: ms.map((m) => ymAdd(m, sh)), sh }; };
+const KS = ['pv', 'sessions', 'users', 'new_users', 'engagement', 'avg_sec'];
 dash.calc('web_per', {
   title: 'Web 表示期間の集客KPI',
-  inputs: ['ga_monthly', 'ga_area'],
-  fn: (ga0, area) => {
-    const ga = botAdj(ga0, area), { ms, pm } = gaMonths();
-    const agg = (list) => {
-      const r = list.map((m) => ga.find((x) => x.ym === m)); if (r.some((x) => !x)) return null;
-      const s = (k) => r.reduce((t, x) => t + +x[k], 0), ss = s('sessions');
-      return { pv: s('pv'), sessions: ss, users: s('users'), new_users: s('new_users'), engagement: r.reduce((t, x) => t + x.engagement * x.sessions, 0) / ss, avg_sec: r.reduce((t, x) => t + x.avg_sec * x.sessions, 0) / ss };
+  description: 'GA4の月次を表示期間で合計（エンゲージメント率・平均時間はセッションで重み付けした平均）。今月は前日までの途中経過（ga_mtd）を使い、比較は前年の同じ日付。',
+  inputs: ['ga_monthly', 'ga_area', 'ga_mtd'],
+  fn: (ga0, area, mtd) => {
+    const ga = botAdj(ga0, area), t = mtdOf(mtd), { ms, pm, sh } = gaMonthsW();
+    const pick = (m, i, side) => { if (t && ms[i] === GA_PART) return side === 'cur' ? t.cur : sh === -12 ? t.prev : null; return ga.find((x) => x.ym === m && !x.partial); };
+    const agg = (list, side) => {
+      const r = list.map((m, i) => pick(m, i, side)); if (!r.length || r.some((x) => !x)) return null;
+      const s = (k) => r.reduce((tt, x) => tt + +x[k], 0), ss = s('sessions');
+      return { pv: s('pv'), sessions: ss, users: s('users'), new_users: s('new_users'), engagement: r.reduce((tt, x) => tt + x.engagement * x.sessions, 0) / ss, avg_sec: r.reduce((tt, x) => tt + x.avg_sec * x.sessions, 0) / ss };
     };
-    const a = agg(ms) || {}, b = agg(pm) || {};
-    const out = { period: spanJ(ms), prev_period: spanJ(pm) };
-    ['pv', 'sessions', 'users', 'new_users', 'engagement', 'avg_sec'].forEach((k) => { out[k] = a[k] ?? null; out[k + '_prev'] = b[k] ?? null; out[k + '_yoy'] = a[k] != null && b[k] ? a[k] / b[k] - 1 : null; });
+    const a = agg(ms, 'cur') || {}, b = agg(pm, 'prev') || {};
+    const inPart = GA_PART && ms.includes(GA_PART), nt = inPart ? `（${+GA_PART.slice(5, 7)}月は${partNote(t)}）` : '';
+    const out = { period: spanJ(ms) + nt, prev_period: spanJ(pm) + (inPart ? '（同じ日付）' : ''), partial: !!inPart };
+    KS.forEach((k) => { out[k] = a[k] ?? null; out[k + '_prev'] = b[k] ?? null; out[k + '_yoy'] = a[k] != null && b[k] ? a[k] / b[k] - 1 : null; });
     out.engagement_diff = a.engagement != null && b.engagement != null ? a.engagement - b.engagement : null;
     return [out];
   },
 });
 dash.calc('web_tr', {
   title: 'Web 月別の集客KPI（横軸の期間）',
-  inputs: ['ga_monthly', 'ga_area'],
-  fn: (ga0, area) => {
-    const ga = botAdj(ga0, area), p = PER(), win = windowOf(p), sh = shiftOf(win, p), sel = new Set(monthsTo(p.ym, p));
+  description: '横軸の期間の各月の値と比較の基準。今月は前日までの途中経過で、比較は前年の同じ日付（partial＝true）。',
+  inputs: ['ga_monthly', 'ga_area', 'ga_mtd'],
+  fn: (ga0, area, mtd) => {
+    const ga = botAdj(ga0, area), t = mtdOf(mtd), p = PER(), win = windowOf(p), sh = shiftOf(win, p), sel = new Set(monthsTo(p.ym, p));
     return win.map((ym) => {
-      const a = ga.find((r) => r.ym === ym && !r.partial), b = ga.find((r) => r.ym === ymAdd(ym, sh));
-      const row = { ym, x: `${+ym.slice(5, 7)}月`, sel: sel.has(ym) };
-      ['pv', 'sessions', 'users', 'new_users', 'engagement', 'avg_sec'].forEach((k) => { row[k] = a ? +a[k] : null; row[k + '_prev'] = b ? +b[k] : null; });
+      const part = t && ym === GA_PART;
+      const a = part ? t.cur : ga.find((r) => r.ym === ym && !r.partial), b = part ? (sh === -12 ? t.prev : null) : ga.find((r) => r.ym === ymAdd(ym, sh));
+      const row = { ym, x: `${+ym.slice(5, 7)}月${part ? '*' : ''}`, sel: sel.has(ym), partial: !!part, note: part ? `${partNote(t)}・前年は同じ日付` : '' };
+      KS.forEach((k) => { row[k] = a ? +a[k] : null; row[k + '_prev'] = b ? +b[k] : null; });
       return row;
     });
   },
@@ -260,14 +278,17 @@ dash.calc('web_demo', {
 });
 dash.calc('pv_goal', {
   title: 'Web 年度PV目標の進捗',
-  inputs: ['series', 'dmp_kpi2'],
-  fn: (rows, kpi) => {
-    const p = PER(), end = p.ym > GA_END ? GA_END : p.ym, s = fyStart(end), fy = +s.slice(0, 4);
+  description: '表示期間の終わりの月を含む年度の4月から、その月までのPV（今月は前日まで）。目標はDMP KPI管理表のWEBサイトPV数（万回）。前年度は同じ時点まで。',
+  inputs: ['series', 'dmp_kpi2', 'ga_mtd'],
+  fn: (rows, kpi, mtd) => {
+    const p = PER(), t = mtdOf(mtd), lim = GA_PART || GA_END, end = p.ym > lim ? lim : p.ym, s = fyStart(end), fy = +s.slice(0, 4);
     const ms = []; for (let m = s; m <= end; m = ymAdd(m, 1)) ms.push(m);
     const mp = indexSeries(rows.filter((r) => r.key === 'ga_pv')).get('ga_pv') || new Map();
-    const pv = sumOf(mp, ms), prev = sumOf(mp, ms.map((m) => ymAdd(m, -12)));
+    const done = ms.filter((m) => m !== GA_PART), part = t && ms.includes(GA_PART);
+    let pv = sumOf(mp, done), prev = sumOf(mp, done.map((m) => ymAdd(m, -12)));
+    if (part) { pv = pv == null ? null : pv + +t.cur.pv; prev = prev == null || !t.prev ? null : prev + +t.prev.pv; }
     const k = kpi.find((r) => r.id === 'pv' && +r.fy === fy);
-    return [{ fy, period: spanJ(ms), pv, prev, yoy: pv != null && prev ? pv / prev - 1 : null, target: k ? k.target : null, rate: pv != null && k ? pv / (k.target * 10000) : null }];
+    return [{ fy, period: spanJ(ms) + (part ? `（${+GA_PART.slice(5, 7)}月は${partNote(t)}）` : ''), pv, prev, yoy: pv != null && prev ? pv / prev - 1 : null, target: k ? k.target : null, rate: pv != null && k ? pv / (k.target * 10000) : null }];
   },
 });
 
@@ -655,4 +676,11 @@ dash.calc('fc_attr', {
   description: '予測時点の将来予約の構成比（「不明」を除く）。列 m2026_12 などが予測月。',
   inputs: ['pref_fc_attr'],
   fn: (a) => a.map((r) => ({ ...r, dim_order: +r.dim_order, order: +r.order })).sort((x, y) => x.dim_order - y.dim_order || x.order - y.order),
+});
+
+// チャネル・地域・年齢などの内訳は、終わった月まで（今月の内訳は月が終わってから）
+dash.calc('ga_done', {
+  title: 'Web 内訳の集計期間',
+  inputs: ['ga_monthly'],
+  fn: () => { const p = PER(), { ms } = gaMonths(), cut = GA_PART && p.ym >= GA_PART; return [{ period: spanJ(ms) + (cut ? `（${+GA_PART.slice(5, 7)}月の内訳は月が終わってから）` : '') }]; },
 });

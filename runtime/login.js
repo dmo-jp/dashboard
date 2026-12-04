@@ -48,7 +48,13 @@
       box.hidden = true;
       document.getElementById('dash-app').hidden = false;
       window.dash._setData(data, r.updated);
-      const u = document.getElementById('dash-updated'); if (u) u.textContent = r.updated ? 'データ更新：' + r.updated : '';
+      const u = document.getElementById('dash-updated');
+      if (u) {
+        // データ更新日：各データセットの updated のうち一番新しい日（日付型が文字になっていても読めるように）
+        const ymd = (v) => { const t = String(v || ''); if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0, 10); const d = new Date(t); return isNaN(d) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+        const all = [ymd(r.updated), ...Object.values(r.datasets || {}).map((x) => ymd(x.meta && x.meta.updated))].filter(Boolean).sort();
+        u.textContent = all.length ? 'データ更新：' + all[all.length - 1] : '';
+      }
     } catch (e) {
       gate('データを読み込めませんでした。通信状況を確認して、もう一度お試しください。');
     } finally {

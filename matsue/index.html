@@ -66,9 +66,9 @@
     <span class="mx-per-i">集計 <b data-draw="pi_p">—</b> ／ 比較 <b data-draw="pi_b">—</b></span>
   </div>
   <script>
-    // 年月の選択肢（2026年11月〜2024年1月）
+    // 年月の選択肢（今月〜2024年1月）
     (function () {
-      const opts = []; for (let y = 2026; y >= 2024; y--) for (let m = 12; m >= 1; m--) { if (y === 2026 && m > 11) continue; opts.push([`${y}-${String(m).padStart(2, '0')}`, `${y}年${m}月`]); }
+      const now = new Date(), cy = now.getFullYear(), cm = now.getMonth() + 1, opts = []; for (let y = cy; y >= 2024; y--) for (let m = 12; m >= 1; m--) { if (y === cy && m > cm) continue; opts.push([`${y}-${String(m).padStart(2, '0')}`, `${y}年${m}月`]); }
       ['ym-select', 'ym0-select'].forEach((id) => { const s = document.getElementById(id); opts.forEach(([v, t]) => s.append(new Option(t, v))); });
     })();
   </script>
@@ -331,7 +331,7 @@
     <div class="mx-controls"><span class="mx-ctl">ボット</span><div class="mx-seg" data-seg="bot"><button type="button" data-v="off" aria-pressed="true">含める（GA4のまま）</button><button type="button" data-v="on" aria-pressed="false">差し引く</button></div><span class="mx-sub" style="margin:0">差し引く＝中国の地域からのセッションをボットとみなし、セッション・ユーザー・PV・ダイレクト流入から同数を引いた推定値（Web解析の全ページとサマリのカードに反映）。</span></div>
     <div class="mx-card" id="ws-mtd" hidden>
       <h2 class="mx-h2">今月の途中経過（<span data-draw="mtd_p">—</span>） <span class="mx-pill">毎日更新・前日まで</span></h2>
-      <p class="mx-sub">当日分は途中で少なく見えるため入れていません。比較は前年の同じ日付の期間。月が終わると、下の月次（表示期間）に入ります。</p>
+      <p class="mx-sub">当日分は途中で少なく見えるため入れていません。比較は前年の同じ日付の期間。上の表示期間で今月を選ぶと、下のカードと月別グラフにも今月（途中）が入ります。チャネル・地域・年齢などの内訳は、月が終わってから入ります。</p>
       <div class="mx-cards3" data-draw="mtd_cards" style="margin-bottom:0"></div>
     </div>
     <div class="mx-cards3" data-draw="web_cards" style="margin-top:16px"></div>

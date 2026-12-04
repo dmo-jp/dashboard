@@ -93,8 +93,9 @@ function loadArea_(area, full) {
       h.forEach((k, i) => { if (k) o[k] = cell_(r[i]); });
       return o;
     });
-    datasets[id] = { meta: { title: m.title || '', description: m.description || '', source: m.source || '', updated: m.updated ? String(m.updated) : '' }, rows };
-    if (m.updated && String(m.updated) > updated) updated = String(m.updated);
+    const up = m.updated instanceof Date ? Utilities.formatDate(m.updated, 'Asia/Tokyo', 'yyyy-MM-dd') : (m.updated ? String(m.updated) : '');
+    datasets[id] = { meta: { title: m.title || '', description: m.description || '', source: m.source || '', updated: up }, rows };
+    if (up > updated) updated = up;
   });
   const out = { area, updated, datasets };
   putChunked_(cache, key, JSON.stringify(out), CACHE_SEC);
