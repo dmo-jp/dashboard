@@ -31,7 +31,7 @@ backend/Code.gs             ← Apps Script（リポジトリには参考とし�
 - 画面側は、入力したコードを「この端末で覚える」とき localStorage、それ以外は sessionStorage に保存
 
 ## データの更新
-- **GA4・Search Console は毎日自動**：`backend/GaSync.gs`（Apps Script、Code.gs と同じプロジェクト）が毎朝6時台に GA4 Data API から前日までを取り、ga_monthly・ga_channel・ga_area・ga_demo・ga_pages_m・ga_area_daily・series（ga_*）を書き換える。当月は partial（月の途中）として入り、月次の比較は前月までの完了した月で行う。日別×地域は前日まで
+- **GA4・Search Console は毎日自動**：`backend/GaSync.gs`（Apps Script、Code.gs と同じプロジェクト）が毎朝6時台に GA4 Data API から前日までを取り、ga_monthly・ga_channel・ga_area・ga_demo・ga_pages_m・ga_area_daily・series（ga_*）・ga_mtd（今月の途中経過と前年同日）を書き換える。当月は partial（月の途中）として入り、月次の比較は前月までの完了した月で行う。日別×地域は前日まで
   - 準備：サービスに「Google Analytics Data API」を追加、スクリプト プロパティ GA4_PROPERTY（任意で SC_SITE）、backfillGa を1回、installDailyTrigger を1回
   - 動かすアカウントに GA4 プロパティ（と Search Console）の閲覧権限が必要
 - 毎月：Claude がDMP・データポータルなどから取得 → スプレッドシートの該当シートを書き換え → `_meta` の updated を更新

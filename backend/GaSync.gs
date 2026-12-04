@@ -8,7 +8,7 @@
  * 準備（1回だけ）
  *  1. 左の「サービス ＋」→「Google Analytics Data API」を追加（ID は AnalyticsData のまま）
  *  2. プロジェクトの設定 → スクリプト プロパティ
- *       GA4_PROPERTY : GA4 のプロパティID（数字だけ。GA4 の 管理 → プロパティの詳細 の右上）
+ *       GA4_PROPERTY : GA4 のプロパティID（数字だけ。松江観光協会は 364732260）
  *       SC_SITE      : （任意）Search Console のプロパティ。例 https://www.kankou-matsue.jp/ または sc-domain:kankou-matsue.jp
  *  3. 関数 backfillGa を1回実行（2023年4月から全部入れ直す。数分かかります）
  *  4. 関数 installDailyTrigger を1回実行（毎朝6時台に syncGa が自動で動く）
@@ -95,8 +95,14 @@ function runSync_(fromYm, endDate, dailyFrom) {
     replaceRows_('ga_queries_m', topPer_(q, 'ym', 'clicks', QUERY_TOP), (r) => M.has(r.ym));
   }
 
+  // 8) 今月の途中経過（前日まで）と前年の同じ日付：Web解析 サマリの「今月の途中経過」と、表示期間の今月（途中）に使う
+  const mStart = lastYm + '-01', pyS = (+mStart.slice(0, 4) - 1) + mStart.slice(4), pyE = (+endDate.slice(0, 4) - 1) + endDate.slice(4);
+  const mt = (a, b) => { const r = report_(P, a, b, [], ['screenPageViews', 'sessions', 'totalUsers', 'newUsers', 'engagedSessions', 'averageSessionDuration'])[0] || {}, s2 = +r.sessions || 0;
+    return { start: a, end: b, pv: +r.screenPageViews || 0, sessions: s2, users: +r.totalUsers || 0, new_users: +r.newUsers || 0, engagement: s2 ? Math.round((+r.engagedSessions / s2) * 10000) / 10000 : null, avg_sec: Math.round(+r.averageSessionDuration || 0) }; };
+  replaceRows_('ga_mtd', [Object.assign({ period: 'cur' }, mt(mStart, endDate)), Object.assign({ period: 'prev' }, mt(pyS, pyE))], () => true);
+
   const today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
-  ['ga_monthly', 'ga_channel', 'ga_area', 'ga_demo', 'ga_pages_m', 'ga_area_daily', 'series'].concat(site ? ['ga_queries_m'] : []).forEach((id) => touchMeta_(id, today));
+  ['ga_monthly', 'ga_channel', 'ga_area', 'ga_demo', 'ga_pages_m', 'ga_area_daily', 'ga_mtd', 'series'].concat(site ? ['ga_queries_m'] : []).forEach((id) => touchMeta_(id, today));
   if (typeof clearCache === 'function') clearCache();
   console.log('GA同期 完了：' + fromYm + '〜' + endDate);
 }
@@ -139,7 +145,7 @@ function replaceRows_(name, rows, drop) {
   sh.clearContents();
   sh.getRange(1, 1, out.length, head.length).setValues(out);
   // 日付や年月が勝手に日付型にならないよう、文字のまま
-  ['ym', 'date'].forEach((k) => { const i = head.indexOf(k); if (i >= 0 && out.length > 1) sh.getRange(2, i + 1, out.length - 1, 1).setNumberFormat('@'); });
+  ['ym', 'date', 'start', 'end', 'week'].forEach((k) => { const i = head.indexOf(k); if (i >= 0 && out.length > 1) sh.getRange(2, i + 1, out.length - 1, 1).setNumberFormat('@'); });
 }
 function touchMeta_(id, today) {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('_meta'); if (!sh) return;
