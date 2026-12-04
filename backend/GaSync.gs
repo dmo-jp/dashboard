@@ -82,7 +82,7 @@ function runSync_(fromYm, endDate, dailyFrom) {
 
   // 6) 日別×地域（広告効果の②を日単位で見るため）
   const daily = report_(P, dailyFrom, endDate, ['date', 'country', 'region'], ['sessions']).map((r) => Object.assign({ date: r.date.slice(0, 4) + '-' + r.date.slice(4, 6) + '-' + r.date.slice(6, 8) }, placeOf_(r.country, r.region), { sessions: +r.sessions }));
-  replaceRows_('ga_area_daily', sumBy_(daily, ['date', 'kind', 'region'], 'sessions'), (r) => String(r.date) >= dailyFrom);
+  replaceRows_('ga_area_daily', sumBy_(daily.filter((r) => r.kind === '国内'), ['date', 'kind', 'region'], 'sessions'), (r) => String(r.date) >= dailyFrom); // 画面で使うのは国内だけ（データを軽くする）
 
   // 7) 検索クエリ（Search Console、任意）
   const site = PropertiesService.getScriptProperties().getProperty('SC_SITE');
