@@ -250,7 +250,7 @@ dash.calc('web_ch_tr', {
   inputs: ['ga_channel', 'ga_area'],
   fn: (ch0, area) => {
     const ch = chAdj(ch0, area), win = windowOf(PER()), names = [...new Set(ch.map((r) => r.channel))];
-    return names.map((n) => { const row = { channel: n }; let t = 0; win.forEach((ym, i) => { const r = ym <= GA_END ? ch.find((x) => x.ym === ym && x.channel === n) : null; row['m' + i] = r ? +r.sessions : null; t += r ? +r.sessions : 0; }); row.total = t; return row; })
+    return names.map((n) => { const row = { channel: n }; let t = 0; win.forEach((ym, i) => { const r = ym <= (GA_PART || GA_END) ? ch.find((x) => x.ym === ym && x.channel === n) : null; row['m' + i] = r ? +r.sessions : null; t += r ? +r.sessions : 0; }); row.total = t; return row; })
       .filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
   },
 });
@@ -302,7 +302,7 @@ dash.calc('web_area_tr', {
     area.filter((r) => !(BOT() && r.kind === '中国')).forEach((r) => { const n = name(r); if (!m.has(n)) m.set(n, new Map()); const g = m.get(n); g.set(r.ym, (g.get(r.ym) || 0) + +r.sessions); });
     const out = [...m.entries()].map(([n, g]) => {
       const row = { region: n, kind: n === '不明' ? '不明' : /^中国の地域/.test(n) ? '中国' : /^海外/.test(n) ? '海外' : '国内' };
-      win.forEach((ym, i) => { row['m' + i] = ym <= GA_END ? g.get(ym) ?? null : null; });
+      win.forEach((ym, i) => { row['m' + i] = ym <= (GA_PART || GA_END) ? g.get(ym) ?? null : null; });
       row.total = [...S].reduce((t, ym) => t + (g.get(ym) || 0), 0); row.prev = [...P].reduce((t, ym) => t + (g.get(ym) || 0), 0);
       row.yoy = row.prev ? row.total / row.prev - 1 : null;
       return row;
@@ -324,7 +324,7 @@ dash.calc('web_demo_tr', {
     const all = demo.filter((r) => S.has(r.ym)).reduce((t, r) => t + +r.sessions, 0);
     return keys.map(([g, a]) => {
       const row = { key: g + '|' + (a || '計'), gender: g, age: a || (g === '不明' ? '性別・年齢 不明' : '計'), sub: a == null };
-      win.forEach((ym, i) => { const v = sum(g, a, (x) => x === ym); row['m' + i] = ym <= GA_END && demo.some((r) => r.ym === ym) ? v : null; });
+      win.forEach((ym, i) => { const v = sum(g, a, (x) => x === ym); row['m' + i] = ym <= (GA_PART || GA_END) && demo.some((r) => r.ym === ym) ? v : null; });
       row.total = sum(g, a, (x) => S.has(x)); row.prev = sum(g, a, (x) => P.has(x)); row.yoy = row.prev ? row.total / row.prev - 1 : null; row.share = all ? row.total / all : null;
       return row;
     }).filter((r) => !(r.gender !== '不明' && r.age === '不明' && r.total === 0 && r.prev === 0));
@@ -348,7 +348,7 @@ const monthly = (list, keyOf, val, top) => {
   const p = PER(), win = windowOf(p), { ms, pm } = gaMonths(), S = new Set(ms), P = new Set(pm);
   const m = new Map();
   list.forEach((r) => { const k = keyOf(r); if (!m.has(k)) m.set(k, { g: new Map(), cur: 0, prev: 0, rows: [] }); const o = m.get(k); const v = +val(r) || 0; o.g.set(r.ym, (o.g.get(r.ym) || 0) + v); if (S.has(r.ym)) { o.cur += v; o.rows.push(r); } if (P.has(r.ym)) o.prev += v; });
-  const out = [...m.entries()].map(([k, o]) => { const row = { name: k, total: o.cur, prev: o.prev, yoy: o.prev ? o.cur / o.prev - 1 : null, _rows: o.rows }; win.forEach((ym, i) => { row['m' + i] = ym <= GA_END ? o.g.get(ym) ?? null : null; }); return row; })
+  const out = [...m.entries()].map(([k, o]) => { const row = { name: k, total: o.cur, prev: o.prev, yoy: o.prev ? o.cur / o.prev - 1 : null, _rows: o.rows }; win.forEach((ym, i) => { row['m' + i] = ym <= (GA_PART || GA_END) ? o.g.get(ym) ?? null : null; }); return row; })
     .filter((r) => r.total > 0 || r.prev > 0).sort((a, b) => b.total - a.total);
   return top ? out.slice(0, top) : out;
 };
